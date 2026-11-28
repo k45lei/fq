@@ -1,6 +1,6 @@
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { api } from "../api/client";
-import { useMe, useQuestionnaire, useReport } from "../api/queries";
+import { useLatestReport, useMe, useQuestionnaire, useReport } from "../api/queries";
 import type { ScoredLabel, ScoredProfile, CompassMatch } from "../api/types";
 import Layout from "../components/Layout";
 import CareerCard from "../components/report/CareerCard";
@@ -19,6 +19,12 @@ export default function Report() {
     refetch: reloadQuestionnaire,
   } = useQuestionnaire(data?.response_id);
   const { data: me } = useMe();
+  const [searchParams] = useSearchParams();
+  const {
+    data: latestReport,
+    error: latestError,
+    refetch: reloadLatest,
+  } = useLatestReport(data?.response_id);
 
   if (isPending) {
     return (
@@ -46,10 +52,20 @@ export default function Report() {
   const locked = SECTION_ORDER.filter((section) => !available.has(section));
   const next = SECTION_ORDER.find((section) => available.has(section) && !completed.has(section));
   const report = data.payload;
+  const combined = searchParams.get("view") === "full" && Boolean(report?.compass);
+  const showInterests = combined || data.stage === "interests";
+  const showStrengths = combined || data.stage === "strengths";
+  const showEq = combined || data.stage === "eq";
+  const showCareers = combined || data.stage !== "eq";
+  const stageProfile = data.stage === "strengths" ? report?.strength_profile : report?.eq_profile;
+  const headline = showInterests ? report?.headline : stageProfile?.name;
+  const summary = showInterests ? report?.summary : stageProfile?.description;
+  const latestWithCompass = latestReport?.payload?.compass ? latestReport : null;
+  const fullReport = report?.compass ? data : latestWithCompass;
   const firstName = data.display_name?.split(/\s+/)[0];
-  const [primaryHeadline, ...secondaryHeadline] = (report?.headline ?? "Your career profile").split(
-    " + ",
-  );
+  const [primaryHeadline, ...secondaryHeadline] = (
+    headline ?? `Your ${SECTION_META[data.stage].label.toLowerCase()} profile`
+  ).split(" + ");
   const subjects = [
     ...new Set(report?.careers.slice(0, 3).flatMap((career) => career.subjects ?? [])),
   ];
@@ -61,8 +77,8 @@ export default function Report() {
     <Layout variant="report">
       <header className="report-hero">
         <p className="eyebrow-pill">
-          {data.stage === "eq"
-            ? "Your Compass report"
+          {combined
+            ? "Your full Compass report"
             : `Your ${SECTION_META[data.stage].label.toLowerCase()} report`}
           {data.tier === "free" ? " · Free" : ""}
         </p>
@@ -80,11 +96,13 @@ export default function Report() {
                 </>
               )}
             </h1>
-            <p className="holland-code">
-              Your Holland code:{" "}
-              <strong className="code-badge">{report.holland_code.join("")}</strong>
-            </p>
-            <p className="hero-summary">{report.summary}</p>
+            {showInterests && (
+              <p className="holland-code">
+                Your Holland code:{" "}
+                <strong className="code-badge">{report.holland_code.join("")}</strong>
+              </p>
+            )}
+            <p className="hero-summary">{summary}</p>
           </>
         ) : (
           <>
@@ -97,38 +115,71 @@ export default function Report() {
       </header>
 
       {report && (
-        <>
-          <div className="profile-overview-grid">
-            <section className="card">
-              <h2 className="card-title">Your six-trait profile</h2>
-              <p className="card-subtitle">A picture of the interests you described.</p>
-              <div className="radar-wrapper">
-                <TraitRadar traits={report.traits} code={report.holland_code} />
-              </div>
-            </section>
-            <section className="card">
-              <h2 className="card-title">Your top abilities</h2>
-              <ScoreList scores={report.abilities ?? []} />
-              {!!report.values?.length && (
-                <div className="values-divider">
-                  <h3 className="micro-label">What matters most to you</h3>
-                  <div className="value-tags">
-                    {report.values.map((value) => (
-                      <span key={value.name} className="value-tag">
-                        {value.name}
-                      </span>
-                    ))}
-                  </div>
-                </div>
+        <section className="card report-extra" aria-label="Report navigation">
+          {combined ? (
+            <Link to={`/report/${data.id}`} className="primary-button">
+              Back to your {SECTION_META[data.stage].label.toLowerCase()} report
+            </Link>
+          ) : fullReport ? (
+            <Link to={`/report/${fullReport.id}?view=full`} className="primary-button">
+              View full Compass report →
+            </Link>
+          ) : (
+            <>
+              <button type="button" className="primary-button" disabled>
+                View full Compass report
+              </button>
+              <p className="mt-3 text-muted">
+                Complete all three assessments to see your interests, strengths, and EQ together.
+              </p>
+              {latestError && (
+                <p role="alert" className="mt-3">
+                  Could not check for your full report.{" "}
+                  <button type="button" onClick={() => reloadLatest()} className="underline">
+                    Try again
+                  </button>
+                </p>
               )}
-            </section>
-          </div>
-          {!report.trait_profiles?.length && (
+            </>
+          )}
+        </section>
+      )}
+
+      {report && (
+        <>
+          {showInterests && (
+            <div className="profile-overview-grid">
+              <section className="card">
+                <h2 className="card-title">Your six-trait profile</h2>
+                <p className="card-subtitle">A picture of the interests you described.</p>
+                <div className="radar-wrapper">
+                  <TraitRadar traits={report.traits} code={report.holland_code} />
+                </div>
+              </section>
+              <section className="card">
+                <h2 className="card-title">Your top abilities</h2>
+                <ScoreList scores={report.abilities ?? []} />
+                {!!report.values?.length && (
+                  <div className="values-divider">
+                    <h3 className="micro-label">What matters most to you</h3>
+                    <div className="value-tags">
+                      {report.values.map((value) => (
+                        <span key={value.name} className="value-tag">
+                          {value.name}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </section>
+            </div>
+          )}
+          {showInterests && !report.trait_profiles?.length && (
             <section className="card report-extra">
               <TraitBars traits={report.traits} code={report.holland_code} />
             </section>
           )}
-          {!!report.trait_profiles?.length && (
+          {showInterests && !!report.trait_profiles?.length && (
             <section className="traits-grid">
               {report.trait_profiles.map((trait) => (
                 <article key={trait.name} className="card">
@@ -163,13 +214,13 @@ export default function Report() {
               ))}
             </section>
           )}
-          {!!report.motivators?.length && (
+          {showStrengths && !!report.motivators?.length && (
             <section className="card report-extra">
               <h2 className="card-title">What motivates you</h2>
               <ScoreList scores={report.motivators} />
             </section>
           )}
-          {!!report.work_environment?.length && (
+          {showStrengths && !!report.work_environment?.length && (
             <section className="card report-extra">
               <h2 className="card-title">Your preferred environment</h2>
               <ul className="mt-5 space-y-5">
@@ -190,13 +241,13 @@ export default function Report() {
               </ul>
             </section>
           )}
-          {report.strength_profile && (
+          {showStrengths && report.strength_profile && (
             <Profile profile={report.strength_profile} title="Your strengths & work style" />
           )}
-          {report.eq_profile && (
+          {showEq && report.eq_profile && (
             <Profile profile={report.eq_profile} title="Your emotional intelligence" />
           )}
-          {report.compass && (
+          {combined && report.compass && (
             <section className="compass-banner mt-10 rounded-3xl p-7 text-white">
               <h2 className="text-2xl font-bold">Your combined Compass</h2>
               <p className="mt-3 text-sm text-white/90">
@@ -220,37 +271,39 @@ export default function Report() {
               </div>
             </section>
           )}
-          <section className="matches-section">
-            <div className="matches-header">
-              <h2 className="text-2xl font-bold">Your top career matches</h2>
-              <span className="matches-count">{report.careers.length} matches</span>
-            </div>
-            <p className="mt-3 text-sm text-muted">
-              {data.stage === "interests"
-                ? "Based on your interests and self-reported abilities."
-                : data.stage === "strengths"
-                  ? "Based on your work style, environment preferences, and motivators. Your interest profile is retained above."
-                  : "Ranked using all three assessments together."}{" "}
-              Fit scores compare your answers with our reference profiles.
-            </p>
-            <ol className="careers-grid">
-              {report.careers.map((career, index) => (
-                <CareerCard
-                  key={career.career_id ?? career.name}
-                  career={career}
-                  rank={index + 1}
-                />
-              ))}
-            </ol>
-          </section>
-          {!!report.compass?.hidden_gems.length && (
+          {showCareers && (
+            <section className="matches-section">
+              <div className="matches-header">
+                <h2 className="text-2xl font-bold">Your top career matches</h2>
+                <span className="matches-count">{report.careers.length} matches</span>
+              </div>
+              <p className="mt-3 text-sm text-muted">
+                {data.stage === "interests"
+                  ? "Based on your interests and self-reported abilities."
+                  : data.stage === "strengths"
+                    ? "Based on your work style, environment preferences, and motivators. These matches reflect your strengths assessment."
+                    : "Ranked using all three assessments together."}{" "}
+                Fit scores compare your answers with our reference profiles.
+              </p>
+              <ol className="careers-grid">
+                {report.careers.map((career, index) => (
+                  <CareerCard
+                    key={career.career_id ?? career.name}
+                    career={career}
+                    rank={index + 1}
+                  />
+                ))}
+              </ol>
+            </section>
+          )}
+          {combined && !!report.compass?.hidden_gems.length && (
             <Matches
               title="Hidden gems"
               description="Paths outside your top matches that still fit your combined profile."
               matches={report.compass.hidden_gems}
             />
           )}
-          {!!report.compass?.watch_outs.length && (
+          {combined && !!report.compass?.watch_outs.length && (
             <Matches
               title="Where the signals differ"
               description="These paths score differently across the assessments. Explore what that means for you."
@@ -275,7 +328,8 @@ export default function Report() {
         <section className="card report-extra">
           <h2 className="text-2xl font-bold">Next: {SECTION_META[next].label}</h2>
           <p className="mt-3 text-muted">
-            Your completed stage is saved. Add another lens to your report.
+            Your assessment report is saved. Complete the next assessment to discover another part
+            of your profile.
           </p>
           <Link
             to={`/questionnaire?response_id=${data.response_id}`}
@@ -285,7 +339,7 @@ export default function Report() {
           </Link>
         </section>
       )}
-      {report && (
+      {report && showCareers && (
         <section className="card next-moves-card">
           <h2 className="card-title">Your next moves</h2>
           <p className="card-subtitle">Based on your top three matches — start small, start now.</p>

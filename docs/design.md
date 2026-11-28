@@ -10,6 +10,10 @@ utilities and non-reference pages still use `frontend/src/app.css`.
 
 Preserve these intentional differences from the static examples:
 
+- Assessment reports show only the completed assessment: interests, strengths, or EQ.
+  The full Compass is a separate `?view=full` view of the final report, available through
+  **View full Compass report** once all three assessments are complete. Cumulative backend
+  snapshots and scoring remain unchanged.
 - Selection requires **Next**; the last question requires **Submit answers**. There is no
   automatic advance or submission. Back and refresh preserve browser drafts.
 - School is optional text sent to the start API and stored per attempt. Verified account
