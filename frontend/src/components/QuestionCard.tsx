@@ -14,8 +14,8 @@ export default function QuestionCard({ question, draft, onChange }: Props) {
   const limit = question.max_selections;
   const atLimit = multiple && limit !== null && selected.length >= limit;
   const agreement = question.scale_min === 1 && question.scale_max === 5;
-  const labels = ["Strongly disagree", "Disagree", "Neutral", "Agree", "Strongly agree"];
-  const hints = ["No way", "Not really", "Maybe", "Yeah", "Totally"];
+  const labels = ["No way", "Not really", "Maybe", "Yeah", "Totally"];
+  const hints = ["Strongly disagree", "Disagree", "Neutral", "Agree", "Strongly agree"];
 
   const toggleOption = (id: string) => {
     if (!multiple) {
