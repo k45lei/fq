@@ -12,7 +12,7 @@ The questionnaire has three ordered stages:
 
 Students can start as guests and optionally sign in with Google. Drafts stay in browser storage. Completed stages, cumulative answer snapshots, and reports are stored on the server. A new attempt starts free and does not inherit an earlier attempt's payment.
 
-The interface follows `frontend/example_frontend/`. Original HTML/CSS references remain available. Shared styles live in `frontend/src/app.css`; page-specific reference styles live in `frontend/src/mockups.css`. The start form accepts optional school text. Quiz selections stay on the current question until Next is selected; Submit answers completes the stage.
+The interface follows `frontend/example_frontend/`. Original HTML/CSS references remain available. Shared styles live in `frontend/src/app.css`; page-specific reference styles live in `frontend/src/mockups.css`. The start form accepts optional school text. Quiz selections stay on the current question until Next is selected; Submit answers completes the stage. Each submission opens its own assessment report. After all three assessments are complete, the View full Compass report button opens the combined profiles and blended career matches. This button is also available when revisiting earlier reports from the same attempt; before completion it is disabled with an explanation.
 
 ## Local setup
 

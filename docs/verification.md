@@ -3,6 +3,17 @@
 Last updated: 2026-11-16. This record covers the deterministic-report release in the working
 tree. It does not establish that a hosting environment or provider account is configured.
 
+## Assessment report views (2026-11-28)
+
+Each stage now opens its own assessment view; the full Compass is a separate view
+linked after all three stages are complete. Backend scoring and stored snapshots are unchanged.
+Frontend type checking, all 24 existing tests, and the production build passed.
+A focused Chromium check with mocked API responses passed for separate interests,
+strengths, and EQ content; the disabled full-report button before completion; full-report
+navigation, refresh, and return; linking from an earlier report to the final report;
+and a 390px viewport without horizontal overflow. No browser page errors were observed.
+This check did not repeat the full questionnaire journey or verify live providers.
+
 ## Automated checks
 
 | Check | Result |
