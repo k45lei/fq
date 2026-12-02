@@ -207,16 +207,7 @@ export default function Questionnaire() {
     }
   };
 
-  // Auto-advance to the next question when an option is selected.
-  useEffect(() => {
-    if (canAdvance && !isLast && next && !submit.isPending) {
-      const timer = setTimeout(() => {
-        goTo(next.id);
-      }, 400);
 
-      return () => clearTimeout(timer);
-    }
-  }, [canAdvance, isLast, next, goTo, submit.isPending]);
 
   const subsectionNames: Record<string, string> = {
     interests: "✨ Interests",
@@ -326,7 +317,7 @@ export default function Questionnaire() {
         <span className="auto-advance-hint">
           {isLast
             ? "Review your answers, then submit when you're ready."
-            : "Choose your answer to continue."}
+            : "Choose your answer, then select Next."}
         </span>
         <button
           type="button"
